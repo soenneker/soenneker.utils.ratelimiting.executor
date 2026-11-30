@@ -47,7 +47,7 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Asyncs.Locks" Version="11.0.125" />
-        <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.137" />
+        <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.138" />
         <PackageReference Include="Soenneker.Utils.Delay" Version="11.0.112" />
         <PackageReference Include="Soenneker.Extensions.CancellationTokens" Version="11.0.40" />
         <PackageReference Include="Soenneker.Extensions.Task" Version="11.0.144" />
