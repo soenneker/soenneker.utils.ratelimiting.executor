@@ -50,6 +50,6 @@
         <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.140" />
         <PackageReference Include="Soenneker.Utils.Delay" Version="11.0.119" />
         <PackageReference Include="Soenneker.Extensions.CancellationTokens" Version="11.0.43" />
-        <PackageReference Include="Soenneker.Extensions.Task" Version="11.0.148" />
+        <PackageReference Include="Soenneker.Extensions.Task" Version="11.0.149" />
     </ItemGroup>
 </Project>
