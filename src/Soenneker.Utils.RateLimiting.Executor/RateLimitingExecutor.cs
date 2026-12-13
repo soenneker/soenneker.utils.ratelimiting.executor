@@ -16,7 +16,7 @@ public sealed partial class RateLimitingExecutor : IRateLimitingExecutor
     private readonly TimeSpan _executionInterval;
     private readonly AsyncLock _asyncLock = new();
     private readonly Lazy<CancellationTokenSource> _cancellationTokenSource = new(() => new CancellationTokenSource());
-    private DateTimeOffset _lastExecutionTime = DateTimeOffset.MinValue;
+    private DateTime _lastExecutionTime;
 
     public RateLimitingExecutor(TimeSpan executionInterval)
     {
@@ -41,7 +41,7 @@ public sealed partial class RateLimitingExecutor : IRateLimitingExecutor
                 }
                 finally
                 {
-                    _lastExecutionTime = DateTimeOffset.UtcNow;
+                    RecordCompletion();
                 }
             }
         }
@@ -80,9 +80,18 @@ public sealed partial class RateLimitingExecutor : IRateLimitingExecutor
         return ExecuteValueTaskInternal(valueTask, argument, cancellationToken);
     }
 
+    private void RecordCompletion()
+    {
+        if (_executionInterval > TimeSpan.Zero)
+            _lastExecutionTime = DateTime.UtcNow;
+    }
+
     private ValueTask WaitForNextExecution(CancellationToken cancellationToken)
     {
-        TimeSpan timeSinceLastExecution = DateTimeOffset.UtcNow - _lastExecutionTime;
+        if (_executionInterval <= TimeSpan.Zero || _lastExecutionTime == default)
+            return ValueTask.CompletedTask;
+
+        TimeSpan timeSinceLastExecution = DateTime.UtcNow - _lastExecutionTime;
 
         if (timeSinceLastExecution < _executionInterval)
         {

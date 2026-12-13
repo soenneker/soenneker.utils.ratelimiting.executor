@@ -26,7 +26,7 @@ public sealed partial class RateLimitingExecutor
                 }
                 finally
                 {
-                    _lastExecutionTime = DateTimeOffset.UtcNow;
+                    RecordCompletion();
                 }
             }
         }
@@ -68,6 +68,9 @@ public sealed partial class RateLimitingExecutor
 
     private void WaitForNextExecutionSync(CancellationToken cancellationToken)
     {
+        if (_executionInterval <= TimeSpan.Zero || _lastExecutionTime == default)
+            return;
+
         TimeSpan timeSinceLastExecution = DateTime.UtcNow - _lastExecutionTime;
 
         if (timeSinceLastExecution < _executionInterval)

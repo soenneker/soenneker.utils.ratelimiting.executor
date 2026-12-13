@@ -29,7 +29,7 @@ public sealed partial class RateLimitingExecutor
                 }
                 finally
                 {
-                    _lastExecutionTime = DateTimeOffset.UtcNow;
+                    RecordCompletion();
                 }
             }
         }
@@ -41,12 +41,12 @@ public sealed partial class RateLimitingExecutor
     /// <param name="task">The task.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    public async Task ExecuteTask(Func<CancellationToken, Task> task, CancellationToken cancellationToken = default) =>
-        await ExecuteTaskInternal(static async (token, callback) =>
+    public Task ExecuteTask(Func<CancellationToken, Task> task, CancellationToken cancellationToken = default) =>
+        ExecuteTaskInternal(static async (token, callback) =>
         {
             await callback(token);
             return 0;
-        }, task, cancellationToken).NoSync();
+        }, task, cancellationToken);
 
     /// <summary>
     /// Executes the execute task operation.
