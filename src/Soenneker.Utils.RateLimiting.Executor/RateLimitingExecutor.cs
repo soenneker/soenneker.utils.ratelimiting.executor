@@ -47,33 +47,45 @@ public sealed partial class RateLimitingExecutor : IRateLimitingExecutor
         }
     }
 
+    private async ValueTask ExecuteVoidInternal<TArg>(Func<CancellationToken, TArg, ValueTask> valueTask, TArg argument, CancellationToken cancellationToken)
+    {
+        CancellationToken token = GetExecutionToken(cancellationToken, out CancellationTokenSource? linkedCts);
+        using (linkedCts)
+        {
+            token.ThrowIfCancellationRequested();
+
+            using (await _asyncLock.Lock(token).NoSync())
+            {
+                await WaitForNextExecution(token).NoSync();
+                token.ThrowIfCancellationRequested();
+
+                try
+                {
+                    await valueTask(token, argument).NoSync();
+                }
+                finally
+                {
+                    RecordCompletion();
+                }
+            }
+        }
+    }
+
     private CancellationToken GetExecutionToken(CancellationToken callerToken, out CancellationTokenSource? linkedCts)
     {
         return _cancellationTokenSource.Value.Token.Link(callerToken, out linkedCts);
     }
 
-    public async ValueTask Execute(Func<CancellationToken, ValueTask> valueTask, CancellationToken cancellationToken = default) =>
-        await ExecuteValueTaskInternal(static async (token, callback) =>
-            {
-                await callback(token)
-                    .NoSync();
-                return 0;
-            }, valueTask, cancellationToken)
-            .NoSync();
+    public ValueTask Execute(Func<CancellationToken, ValueTask> valueTask, CancellationToken cancellationToken = default) =>
+        ExecuteVoidInternal(static (token, callback) => callback(token), valueTask, cancellationToken);
 
     public ValueTask<T> Execute<T>(Func<CancellationToken, ValueTask<T>> valueTask, CancellationToken cancellationToken = default)
     {
         return ExecuteValueTaskInternal(static (token, callback) => callback(token), valueTask, cancellationToken);
     }
 
-    public async ValueTask Execute<TArg>(Func<CancellationToken, TArg, ValueTask> valueTask, TArg argument, CancellationToken cancellationToken = default) =>
-        await ExecuteValueTaskInternal(static async (token, state) =>
-            {
-                await state.Callback(token, state.Argument)
-                    .NoSync();
-                return 0;
-            }, (Callback: valueTask, Argument: argument), cancellationToken)
-            .NoSync();
+    public ValueTask Execute<TArg>(Func<CancellationToken, TArg, ValueTask> valueTask, TArg argument, CancellationToken cancellationToken = default) =>
+        ExecuteVoidInternal(valueTask, argument, cancellationToken);
 
     public ValueTask<T> Execute<T, TArg>(Func<CancellationToken, TArg, ValueTask<T>> valueTask, TArg argument, CancellationToken cancellationToken = default)
     {

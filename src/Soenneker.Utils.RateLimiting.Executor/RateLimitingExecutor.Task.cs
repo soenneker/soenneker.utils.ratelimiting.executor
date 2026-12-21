@@ -42,11 +42,7 @@ public sealed partial class RateLimitingExecutor
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     public Task ExecuteTask(Func<CancellationToken, Task> task, CancellationToken cancellationToken = default) =>
-        ExecuteTaskInternal(static async (token, callback) =>
-        {
-            await callback(token);
-            return 0;
-        }, task, cancellationToken);
+        ExecuteVoidInternal(static (token, callback) => new ValueTask(callback(token)), task, cancellationToken).AsTask();
 
     /// <summary>
     /// Executes the execute task operation.
