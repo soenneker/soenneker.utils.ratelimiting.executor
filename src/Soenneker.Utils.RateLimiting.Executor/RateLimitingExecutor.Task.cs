@@ -20,7 +20,8 @@ public sealed partial class RateLimitingExecutor
 
             using (await _asyncLock.Lock(token).NoSync())
             {
-                await WaitForNextExecution(token).NoSync();
+                if (_executionInterval > TimeSpan.Zero)
+                    await WaitForNextExecution(token).NoSync();
                 token.ThrowIfCancellationRequested();
 
                 try

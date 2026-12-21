@@ -32,7 +32,8 @@ public sealed partial class RateLimitingExecutor : IRateLimitingExecutor
 
             using (await _asyncLock.Lock(token).NoSync())
             {
-                await WaitForNextExecution(token).NoSync();
+                if (_executionInterval > TimeSpan.Zero)
+                    await WaitForNextExecution(token).NoSync();
                 token.ThrowIfCancellationRequested();
 
                 try
@@ -56,7 +57,8 @@ public sealed partial class RateLimitingExecutor : IRateLimitingExecutor
 
             using (await _asyncLock.Lock(token).NoSync())
             {
-                await WaitForNextExecution(token).NoSync();
+                if (_executionInterval > TimeSpan.Zero)
+                    await WaitForNextExecution(token).NoSync();
                 token.ThrowIfCancellationRequested();
 
                 try
@@ -100,7 +102,7 @@ public sealed partial class RateLimitingExecutor : IRateLimitingExecutor
 
     private ValueTask WaitForNextExecution(CancellationToken cancellationToken)
     {
-        if (_executionInterval <= TimeSpan.Zero || _lastExecutionTime == default)
+        if (_lastExecutionTime == default)
             return ValueTask.CompletedTask;
 
         TimeSpan timeSinceLastExecution = DateTime.UtcNow - _lastExecutionTime;
